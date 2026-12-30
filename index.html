@@ -35,8 +35,8 @@
     .card { margin-right:0; margin-bottom:20px; }
   }
   #ticker { position:fixed; left:0; right:0; bottom:0; background:#1a2129; border-top:1px solid #242e39; height:64px; overflow:hidden; white-space:nowrap; }
-  #ticker .track { display:inline-block; padding-left:100%; line-height:64px; font-size:28px; -webkit-animation:tickmove 120s linear infinite; animation:tickmove 120s linear infinite; }
-  #ticker a { color:#e8edf2; text-decoration:none; margin-right:70px; }
+  #ticker .track { display:block; text-align:center; line-height:64px; font-size:28px; overflow:hidden; text-overflow:ellipsis; padding:0 24px; }
+  #ticker a { color:#e8edf2; text-decoration:none; }
   #ticker a:active { color:#5aa9e6; }
   @-webkit-keyframes tickmove { from{-webkit-transform:translateX(0);} to{-webkit-transform:translateX(-100%);} }
   @keyframes tickmove { from{transform:translateX(0);} to{transform:translateX(-100%);} }
@@ -155,21 +155,15 @@ function fx(){
 }
 function news(){
   getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko'),function(r){
-    if(!r.items) return;
-    var html='',i;
-    for(i=0;i<Math.min(r.items.length,15);i++){
-      html+='<a href="'+r.items[i].link+'">'+r.items[i].title.replace(/</g,'&lt;')+'</a>';
-    }
-    var t=document.getElementById('track');
-    t.innerHTML=html;
-    var dur=Math.max(60, t.scrollWidth/60);
-    t.style.webkitAnimationDuration=dur+'s'; t.style.animationDuration=dur+'s';
+    if(!r.items||!r.items.length) return;
+    var it=r.items[0];
+    document.getElementById('track').innerHTML='<a href="'+it.link+'">'+it.title.replace(/</g,'&lt;')+'</a>';
   });
 }
 weather(); fx(); news();
 setInterval(weather,30*60*1000);
 setInterval(fx,60*60*1000);
-setInterval(news,15*60*1000);
+setInterval(news,30*60*1000);
 setTimeout(function(){ location.reload(); },6*60*60*1000);
 </script>
 <div id="ticker"><div class="track" id="track">뉴스 불러오는 중…</div></div>
