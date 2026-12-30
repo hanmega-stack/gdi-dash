@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GDI 대시보드</title>
+<style>
+  * { margin:0; padding:0; -webkit-box-sizing:border-box; box-sizing:border-box; }
+  body { background:#101418; color:#e8edf2; font-family:-apple-system,'Helvetica Neue',sans-serif; height:100vh; overflow:hidden; }
+  .wrap { padding:28px 36px; }
+  .top { display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between; -webkit-align-items:flex-start; align-items:flex-start; }
+  #clock { font-size:195px; font-weight:700; line-height:1; letter-spacing:-2px; }
+  #clock .sec { font-size:52px; color:#7d8a99; }
+  #date { font-size:34px; color:#9fb0c1; margin-top:10px; }
+  .weather { text-align:right; }
+  #temp { font-size:96px; font-weight:200; line-height:1; }
+  #wdesc { font-size:28px; color:#9fb0c1; margin-top:8px; }
+  #wrange { font-size:24px; color:#7d8a99; margin-top:4px; }
+  .grid { display:-webkit-flex; display:flex; margin-top:36px; }
+  .card { -webkit-flex:1; flex:1; background:#1a2129; border-radius:18px; padding:24px 28px; margin-right:20px; }
+  .card:last-child { margin-right:0; }
+  .card h2 { font-size:22px; color:#7d8a99; font-weight:600; letter-spacing:2px; margin-bottom:16px; }
+  .fxrow { display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between; font-size:34px; padding:7px 0; border-bottom:1px solid #242e39; }
+  .fxrow:last-child { border-bottom:none; }
+  .fxrow .cur { color:#9fb0c1; width:210px; } .fxrow .v { width:170px; text-align:right; } .fxhead { font-size:20px; color:#7d8a99; } .up{color:#ff5a5a;font-weight:700;} .down{color:#5aa9e6;font-weight:700;}
+  .item { font-size:27px; padding:9px 0; border-bottom:1px solid #242e39; line-height:1.35; } .item:last-child{border-bottom:none;} .item .t{color:#5aa9e6; font-size:23px;} .mail{font-size:24px;}
+  .links a:last-child { border-bottom:none; }
+  .links a:active { color:#5aa9e6; }
+  #fxnote { font-size:18px; color:#5c6a78; margin-top:12px; }
+  @media (orientation:portrait) {
+    #clock { font-size:140px; } #temp { font-size:72px; }
+    .grid { -webkit-flex-direction:column; flex-direction:column; }
+    .card { margin-right:0; margin-bottom:20px; }
+  }
+  #ticker { position:fixed; left:0; right:0; bottom:0; background:#1a2129; border-top:1px solid #242e39; height:64px; overflow:hidden; white-space:nowrap; }
+  #ticker .track { display:inline-block; padding-left:100%; line-height:64px; font-size:28px; -webkit-animation:tickmove 120s linear infinite; animation:tickmove 120s linear infinite; }
+  #ticker a { color:#e8edf2; text-decoration:none; margin-right:70px; }
+  #ticker a:active { color:#5aa9e6; }
+  @-webkit-keyframes tickmove { from{-webkit-transform:translateX(0);} to{-webkit-transform:translateX(-100%);} }
+  @keyframes tickmove { from{transform:translateX(0);} to{transform:translateX(-100%);} }
+  @media (max-height:820px) {
+    .wrap { padding:18px 28px 76px; }
+    #clock { font-size:128px; }
+    #date { font-size:30px; margin-top:2px; }
+    .grid { margin-top:16px !important; }
+    .card { padding:18px 24px; }
+    #temp { font-size:58px; }
+    #cond { font-size:24px; }
+    .fxrow { font-size:26px; padding:4px 0; }
+    #ticker { height:54px; } #ticker .track { line-height:54px; font-size:24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div id="clock">--:--</div>
+      <div id="date">불러오는 중</div>
+    </div>
+    <div class="weather">
+      <div id="temp">--°</div>
+      <div id="wdesc">날씨 불러오는 중</div>
+      <div id="wrange"></div>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>환율 (원)</h2>
+      <div class="fxrow fxhead"><span class="cur"></span><span class="v" id="fxd-0"></span><span class="v" id="fxd-1"></span><span class="v" id="fxd-2"></span></div>
+      <div class="fxrow"><span class="cur">달러 USD</span><span class="v" id="fx-usd-0">-</span><span class="v" id="fx-usd-1">-</span><span class="v" id="fx-usd-2">-</span></div>
+      <div class="fxrow"><span class="cur">엔 JPY 100</span><span class="v" id="fx-jpy-0">-</span><span class="v" id="fx-jpy-1">-</span><span class="v" id="fx-jpy-2">-</span></div>
+      <div class="fxrow"><span class="cur">유로 EUR</span><span class="v" id="fx-eur-0">-</span><span class="v" id="fx-eur-1">-</span><span class="v" id="fx-eur-2">-</span></div>
+      <div class="fxrow"><span class="cur">파운드 GBP</span><span class="v" id="fx-gbp-0">-</span><span class="v" id="fx-gbp-1">-</span><span class="v" id="fx-gbp-2">-</span></div>
+      <div id="fxnote"></div>
+    </div>
+  </div>
+</div>
+<script>
+
+var LUNAR=[0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0];
+function leapMonth(y){ return LUNAR[y-1900]&0xf; }
+function leapDays(y){ if(leapMonth(y)) return (LUNAR[y-1900]&0x10000)?30:29; return 0; }
+function monthDays(y,m){ return (LUNAR[y-1900]&(0x10000>>m))?30:29; }
+function yearDays(y){ var s=348,i; for(i=0x8000;i>0x8;i>>=1) s+=(LUNAR[y-1900]&i)?1:0; return s+leapDays(y); }
+function toLunar(date){
+  var base=Date.UTC(1900,0,31), offset=Math.floor((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-base)/86400000), y=1900, temp=0, i, leap=0, isLeap=false;
+  for(i=1900;i<2100&&offset>0;i++){ temp=yearDays(i); offset-=temp; }
+  if(offset<0){ offset+=temp; i--; }
+  y=i; leap=leapMonth(y);
+  for(i=1;i<13&&offset>0;i++){
+    if(leap>0&&i==(leap+1)&&!isLeap){ i--; isLeap=true; temp=leapDays(y); }
+    else temp=monthDays(y,i);
+    if(isLeap&&i==(leap+1)) isLeap=false;
+    offset-=temp;
+  }
+  if(offset===0&&leap>0&&i===leap+1){ if(isLeap) isLeap=false; else { isLeap=true; i--; } }
+  if(offset<0){ offset+=temp; i--; }
+  return {year:y, month:i, day:offset+1, leap:isLeap};
+}
+
+function pad(n){ return (n<10?'0':'')+n; }
+function tick(){
+  var d=new Date(), days=['일','월','화','수','목','금','토'];
+  document.getElementById('clock').innerHTML = pad(d.getHours())+':'+pad(d.getMinutes())+(showSec?'<span class="sec"> '+pad(d.getSeconds())+'</span>':'');
+  var lu=toLunar(new Date(d.getFullYear(),d.getMonth(),d.getDate()));
+  document.getElementById('date').innerHTML = d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+days[d.getDay()]+'요일<br><span style="font-size:26px;color:#7d8a99;">음력 '+(lu.leap?'윤':'')+lu.month+'월 '+lu.day+'일</span>';
+}
+var showSec=false;
+document.getElementById('clock').onclick=function(){ showSec=!showSec; tick(); };
+tick(); setInterval(tick,1000);
+
+function getJSON(url, cb){
+  var x=new XMLHttpRequest();
+  x.open('GET',url,true);
+  x.onreadystatechange=function(){
+    if(x.readyState===4){
+      if(x.status===200){ try{ cb(JSON.parse(x.responseText)); }catch(e){} }
+    }
+  };
+  x.send();
+}
+var WMO={0:'맑음',1:'대체로 맑음',2:'부분 흐림',3:'흐림',45:'안개',48:'안개',51:'약한 이슬비',53:'이슬비',55:'짙은 이슬비',61:'약한 비',63:'비',65:'강한 비',66:'어는 비',67:'어는 비',71:'약한 눈',73:'눈',75:'강한 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',85:'눈 소나기',86:'눈 소나기',95:'뇌우',96:'뇌우·우박',99:'뇌우·우박'};
+function weather(){
+  getJSON('https://api.open-meteo.com/v1/forecast?latitude=37.54&longitude=127.09&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul',function(r){
+    document.getElementById('temp').innerHTML=Math.round(r.current.temperature_2m)+'°';
+    document.getElementById('wdesc').innerHTML='서울 광진구 · '+(WMO[r.current.weather_code]||'');
+    document.getElementById('wrange').innerHTML='최고 '+Math.round(r.daily.temperature_2m_max[0])+'° / 최저 '+Math.round(r.daily.temperature_2m_min[0])+'°';
+  });
+}
+function fmt(n){ return n.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+function fx(){
+  var end=new Date(), start=new Date(end.getTime()-9*86400000);
+  function ds(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  getJSON('https://api.frankfurter.dev/v1/'+ds(start)+'..'+ds(end)+'?base=KRW&symbols=USD,JPY,EUR,GBP',function(r){
+    var dates=[],k; for(k in r.rates) dates.push(k);
+    dates.sort(); dates=dates.slice(-3);
+    var curs=[['usd','USD',1],['jpy','JPY',100],['eur','EUR',1],['gbp','GBP',1]];
+    for(var i=0;i<dates.length;i++){
+      document.getElementById('fxd-'+i).innerHTML=dates[i].slice(5).replace('-','/');
+      for(var j=0;j<curs.length;j++){
+        var v=curs[j][2]/r.rates[dates[i]][curs[j][1]];
+        var el=document.getElementById('fx-'+curs[j][0]+'-'+i);
+        el.innerHTML=fmt(v);
+        if(i===dates.length-1&&dates.length>1){
+          var prev=curs[j][2]/r.rates[dates[i-1]][curs[j][1]];
+          el.className='v '+(v>prev?'up':(v<prev?'down':''));
+        }
+      }
+    }
+    document.getElementById('fxnote').innerHTML='ECB 고시 기준 · 빨강 상승, 파랑 하락';
+  });
+}
+function news(){
+  getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko'),function(r){
+    if(!r.items) return;
+    var html='',i;
+    for(i=0;i<Math.min(r.items.length,15);i++){
+      html+='<a href="'+r.items[i].link+'">'+r.items[i].title.replace(/</g,'&lt;')+'</a>';
+    }
+    var t=document.getElementById('track');
+    t.innerHTML=html;
+    var dur=Math.max(60, t.scrollWidth/60);
+    t.style.webkitAnimationDuration=dur+'s'; t.style.animationDuration=dur+'s';
+  });
+}
+weather(); fx(); news();
+setInterval(weather,30*60*1000);
+setInterval(fx,60*60*1000);
+setInterval(news,15*60*1000);
+setTimeout(function(){ location.reload(); },6*60*60*1000);
+</script>
+<div id="ticker"><div class="track" id="track">뉴스 불러오는 중…</div></div>
+</body>
+</html>
