@@ -106,7 +106,7 @@ function tick(){
   var d=new Date(), days=['일','월','화','수','목','금','토'];
   document.getElementById('clock').innerHTML = pad(d.getHours())+':'+pad(d.getMinutes())+(showSec?'<span class="sec"> '+pad(d.getSeconds())+'</span>':'');
   var lu=toLunar(new Date(d.getFullYear(),d.getMonth(),d.getDate()));
-  document.getElementById('date').innerHTML = d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 <span style="color:'+((d.getDay()===0||d.getDay()===6)?'#ff5a5a':'#5aa9e6')+';font-weight:700;">'+days[d.getDay()]+'요일</span>'<br><span style="font-size:26px;color:#7d8a99;">음력 '+(lu.leap?'윤':'')+lu.month+'월 '+lu.day+'일</span>';
+  document.getElementById('date').innerHTML = d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 <span style="color:'+((d.getDay()===0||d.getDay()===6)?'#ff5a5a':'#5aa9e6')+';font-weight:700;">'+days[d.getDay()]+'요일</span><br><span style="font-size:26px;color:#7d8a99;">음력 '+(lu.leap?'윤':'')+lu.month+'월 '+lu.day+'일</span>';
 }
 var showSec=false;
 document.getElementById('clock').onclick=function(){ showSec=!showSec; tick(); };
