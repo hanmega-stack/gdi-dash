@@ -51,6 +51,23 @@
     .fxrow { font-size:26px; padding:4px 0; }
     #ticker { height:54px; } #ticker .track { line-height:54px; font-size:24px; }
   }
+  .calbtns { margin-top:14px; }
+  .calbtns button { background:#1a2129; color:#e8edf2; border:1px solid #2c3846; border-radius:12px; font-size:24px; padding:10px 22px; margin-right:12px; }
+  #caloverlay { display:none; position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(10,13,17,0.97); z-index:50; padding:28px 36px; overflow:auto; -webkit-overflow-scrolling:touch; }
+  #calhead { display:-webkit-flex; display:flex; -webkit-justify-content:space-between; justify-content:space-between; -webkit-align-items:center; align-items:center; margin-bottom:18px; }
+  #caltitle { font-size:44px; font-weight:700; }
+  #calhead button { background:#1a2129; color:#e8edf2; border:1px solid #2c3846; border-radius:12px; font-size:28px; padding:8px 20px; margin-left:10px; }
+  table.cal { width:100%; border-collapse:collapse; }
+  table.cal th { font-size:24px; color:#7d8a99; padding:8px 0; }
+  table.cal td { font-size:38px; text-align:center; padding:14px 0; border-top:1px solid #242e39; width:14.28%; }
+  table.cal td .lu { display:block; font-size:18px; color:#7d8a99; margin-top:2px; }
+  .sun { color:#ff5a5a; } .sat { color:#5aa9e6; }
+  td.today { background:#23405e; border-radius:14px; font-weight:700; }
+  .yeargrid { display:-webkit-flex; display:flex; -webkit-flex-wrap:wrap; flex-wrap:wrap; }
+  .ymonth { width:31%; margin:0 1% 22px; }
+  .ymonth h3 { font-size:30px; margin-bottom:6px; }
+  .ymonth table.cal td { font-size:22px; padding:5px 0; }
+  .ymonth table.cal th { font-size:17px; padding:3px 0; }
 </style>
 </head>
 <body>
@@ -59,6 +76,7 @@
     <div>
       <div id="clock">--:--</div>
       <div id="date">불러오는 중</div>
+      <div class="calbtns"><button id="btn-month">월 달력</button><button id="btn-year">1년 달력</button></div>
     </div>
     <div class="weather">
       <div id="temp">--°</div>
@@ -160,12 +178,57 @@ function news(){
     document.getElementById('track').innerHTML='<a href="'+it.link+'">'+it.title.replace(/</g,'&lt;')+'</a>';
   });
 }
+
+var calMode='month', calDate=new Date();
+function monthHTML(y,m,withLunar){
+  var first=new Date(y,m,1), startDay=first.getDay(), daysIn=new Date(y,m+1,0).getDate();
+  var today=new Date(), html='<table class="cal"><tr>', i, d, dow;
+  var names=['일','월','화','수','목','금','토'];
+  for(i=0;i<7;i++) html+='<th class="'+(i===0?'sun':(i===6?'sat':''))+'">'+names[i]+'</th>';
+  html+='</tr><tr>';
+  for(i=0;i<startDay;i++) html+='<td></td>';
+  for(d=1;d<=daysIn;d++){
+    dow=(startDay+d-1)%7;
+    var cls=(dow===0?'sun':(dow===6?'sat':''));
+    if(y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate()) cls+=' today';
+    html+='<td class="'+cls+'">'+d;
+    if(withLunar){ var lu=toLunar(new Date(y,m,d)); html+='<span class="lu">'+(lu.day===1?(lu.leap?'윤':'')+lu.month+'/':'')+lu.day+'</span>'; }
+    html+='</td>';
+    if(dow===6&&d<daysIn) html+='</tr><tr>';
+  }
+  html+='</tr></table>';
+  return html;
+}
+function renderCal(){
+  var y=calDate.getFullYear(), m=calDate.getMonth(), html='', i;
+  if(calMode==='month'){
+    document.getElementById('caltitle').innerHTML=y+'년 '+(m+1)+'월';
+    html=monthHTML(y,m,true);
+  } else {
+    document.getElementById('caltitle').innerHTML=y+'년';
+    html='<div class="yeargrid">';
+    for(i=0;i<12;i++) html+='<div class="ymonth"><h3>'+(i+1)+'월</h3>'+monthHTML(y,i,false)+'</div>';
+    html+='</div>';
+  }
+  document.getElementById('calbody').innerHTML=html;
+}
+function openCal(mode){ calMode=mode; calDate=new Date(); renderCal(); document.getElementById('caloverlay').style.display='block'; }
+document.getElementById('btn-month').onclick=function(){ openCal('month'); };
+document.getElementById('btn-year').onclick=function(){ openCal('year'); };
+document.getElementById('calclose').onclick=function(){ document.getElementById('caloverlay').style.display='none'; };
+document.getElementById('calprev').onclick=function(){ if(calMode==='month') calDate.setMonth(calDate.getMonth()-1); else calDate.setFullYear(calDate.getFullYear()-1); renderCal(); };
+document.getElementById('calnext').onclick=function(){ if(calMode==='month') calDate.setMonth(calDate.getMonth()+1); else calDate.setFullYear(calDate.getFullYear()+1); renderCal(); };
+
 weather(); fx(); news();
 setInterval(weather,30*60*1000);
 setInterval(fx,60*60*1000);
 setInterval(news,30*60*1000);
 setTimeout(function(){ location.reload(); },6*60*60*1000);
 </script>
+<div id="caloverlay">
+  <div id="calhead"><div id="caltitle"></div><div><button id="calprev">‹</button><button id="calnext">›</button><button id="calclose">닫기</button></div></div>
+  <div id="calbody"></div>
+</div>
 <div id="ticker"><div class="track" id="track">뉴스 불러오는 중…</div></div>
 </body>
 </html>
